@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ELI5 — Things Made Simple</title>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Nunito:wght@400;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --white: #FDFAFF;
+            --coral: #FF6B6B;
+            --coral-dark: #cc5555;
+            --blue: #4ECDC4;
+            --yellow: #FFE66D;
+            --dark: #292F36;
+            --blob-1: rgba(255, 107, 107, 0.1);
+            --blob-2: rgba(78, 205, 196, 0.15);
+            --font-head: 'Baloo 2', cursive;
+            --font-body: 'Nunito', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body, html { width:100%; height:100%; overflow:hidden; background:var(--white); color:var(--dark); font-family:var(--font-body); }
+
+        .page { position:fixed; inset:0; display:none; flex-direction:column; z-index:10; overflow-y:auto; overflow-x:hidden; }
+        .page.active { display:flex; }
+        
+        /* Floating Blobs Background */
+        .blobs { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden;}
+        .blob { position:absolute; filter:blur(40px); border-radius:50%; animation:float 10s infinite ease-in-out alternate; }
+        .b1 { width:400px; height:400px; background:var(--blob-1); top:-100px; left:-100px; }
+        .b2 { width:500px; height:300px; background:var(--blob-2); bottom:-50px; right:-100px; animation-delay:-5s; }
+        @keyframes float { 100%{transform:translate(50px, -30px) scale(1.1)} }
+
+        /* Generic UI */
+        .title { font-family:var(--font-head); font-size:clamp(2rem, 6vw, 4rem); line-height:1.1; margin-bottom:10px; }
+        .btn { font-family:var(--font-head); font-size:1.3rem; padding:15px 35px; border-radius:50px; border:none; cursor:pointer; color:#fff; transition:transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.2s; box-shadow:0 6px 0 rgba(0,0,0,0.1); display:inline-block; }
+        .btn:active { transform:translateY(6px); box-shadow:0 0 0 transparent; }
+        .btn-coral { background:var(--coral); }
+        .btn-coral:hover { background:var(--coral-dark); transform:translateY(-2px); box-shadow:0 8px 15px rgba(255,107,107,0.3); }
+
+        /* ===== PAGE 1: HOOK ===== */
+        #p1 { justify-content:center; align-items:center; text-align:center; padding:20px; }
+        
+        .hero-scene { position:relative; width:100%; max-width:500px; height:300px; margin-bottom:30px; display:flex; justify-content:center; align-items:flex-end;}
+        
+        .blackboard {
+            position:absolute; top:0; left:10%; right:10%; height:200px; background:#2c3e50;
+            border:8px solid #8e44ad; border-radius:10px; padding:20px; color:#2ecc71;
+            font-family:var(--font-mono); font-size:1rem; text-align:left; overflow:hidden;
+            box-shadow:0 10px 30px rgba(0,0,0,0.2);
+        }
+        .bb-text { opacity:1; transition:opacity 0.2s; }
+        .bb-text::after { content:'|'; animation:blink 1s infinite; }
+        @keyframes blink { 50%{opacity:0} }
+        
+        .eraser-swipe {
+            position:absolute; top:0; left:0; width:120%; height:100%; background:var(--white);
+            transform:translateX(-100%); z-index:5; filter:blur(10px);
+        }
+        .blackboard.erased .eraser-swipe { animation:swipe 0.8s ease-in-out forwards; }
+        .blackboard.erased .bb-text { opacity:0; transition-delay:0.4s; }
+        @keyframes swipe { 0%{transform:translateX(-100%)} 50%{transform:translateX(0)} 100%{transform:translateX(100%)} }
+
+        .child-char {
+            width:120px; height:120px; background:#f1c40f; border-radius:50%; border:5px solid #333;
+            position:relative; z-index:10; display:flex; justify-content:center; align-items:center; gap:10px;
+            box-shadow:0 10px 20px rgba(0,0,0,0.1); margin-top:-50px; transition:0.3s;
+        }
+        .eye { width:30px; height:45px; background:#fff; border:4px solid #333; border-radius:50%; position:relative; overflow:hidden; }
+        .pupil { width:15px; height:15px; background:#333; border-radius:50%; position:absolute; bottom:5px; left:4px; transition:0.2s; }
+        .mouth { position:absolute; bottom:20px; width:20px; height:20px; border-radius:50%; background:#333; transition:0.3s;}
+        
+        .child-char.confused .eye { border-bottom-width:15px; }
+        .child-char.happy .mouth { width:40px; height:25px; border-radius:0 0 40px 40px; background:#e74c3c; border:4px solid #333;}
+        .child-char.happy .pupil { transform:scale(1.2); left:6px; bottom:15px; }
+
+        /* ===== PAGE 2: TOPIC INPUT ===== */
+        #p2 { justify-content:center; align-items:center; padding:20px; }
+        
+        .input-card {
+            background:#fff; border-radius:20px; padding:40px; width:100%; max-width:600px;
+            box-shadow:0 20px 40px rgba(0,0,0,0.05); text-align:center;
+            animation:bob 3s ease-in-out infinite alternate; position:relative; z-index:2;
+            border:2px solid rgba(0,0,0,0.05);
+        }
+        @keyframes bob { to{transform:translateY(-10px)} }
+        
+        .topic-input {
+            width:100%; font-family:var(--font-head); font-size:1.8rem; padding:15px 25px;
+            border:3px solid #eee; border-radius:15px; outline:none; text-align:center;
+            color:var(--dark); transition:0.3s; margin-bottom:20px;
+        }
+        .topic-input:focus { border-color:var(--coral); }
+        .topic-input::placeholder { color:#ccc; }
+
+        .chips { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-bottom:30px; }
+        .schip {
+            padding:10px 20px; background:#f8f9fa; border:2px solid #eee; border-radius:30px;
+            font-family:var(--font-head); font-weight:600; cursor:pointer; font-size:1rem;
+            transition:0.2s; opacity:0; transform:translateY(10px);
+        }
+        .schip.loaded { animation:popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes popIn { to{opacity:1; transform:translateY(0)} }
+        .schip:hover { background:var(--yellow); border-color:var(--yellow); transform:scale(1.05); }
+
+        /* ===== PAGE 3: EXPLANATION ===== */
+        #p3 { perspective:1000px; overflow:hidden;}
+        
+        .flip-container {
+            width:100%; height:100%; min-height:100vh; position:relative;
+            transition:transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style:preserve-3d; display:flex; justify-content:center; align-items:center;
+            padding:20px;
+        }
+        .flip-container.phd-mode { transform:rotateY(180deg); }
+
+        .explain-card, .phd-card {
+            position:absolute; width:100%; max-width:700px; backface-visibility:hidden;
+            border-radius:20px; padding:40px; display:flex; flex-direction:column; align-items:center;
+        }
+        
+        /* ELI5 Face */
+        .explain-card { background:#fff; box-shadow:0 20px 40px rgba(0,0,0,0.05); }
+        .explainer-char {
+            width:80px; height:80px; background:var(--blue); border-radius:50%; border:3px solid #333; display:flex; justify-content:center; align-items:center; gap:5px; margin-bottom:20px;
+        }
+        .explainer-char .eye { width:20px; height:30px; background:#fff; border:3px solid #333; }
+        .explainer-char .pupil { width:10px; height:10px; bottom:8px;}
+        .explainer-char .mouth { width:20px; height:15px; border-radius:0 0 20px 20px; background:#fff; border:3px solid #333; bottom:10px;}
+
+        .speech-bubble {
+            background:#f8f9fa; border:3px solid #eee; border-radius:20px; padding:30px;
+            position:relative; width:100%; margin-bottom:30px; font-size:1.3rem; line-height:1.6;
+        }
+        .speech-bubble::before { content:''; position:absolute; bottom:100%; left:50%; margin-left:-15px; border-width:15px; border-style:solid; border-color:transparent transparent #eee transparent; }
+        .speech-bubble::after { content:''; position:absolute; bottom:100%; left:50%; margin-left:-11px; border-width:11px; border-style:solid; border-color:transparent transparent #f8f9fa transparent; }
+
+        .hl { background:var(--yellow); padding:0 5px; border-radius:3px; font-weight:700;}
+
+        /* PhD Face */
+        .phd-card {
+            background:var(--dark); color:#a8ff60; transform:rotateY(180deg); box-shadow:inset 0 0 100px rgba(0,0,0,0.5);
+            font-family:var(--font-mono); border:1px solid #444; justify-content:flex-start; min-height:500px;
+        }
+        .phd-header { text-align:left; width:100%; border-bottom:1px solid #444; padding-bottom:15px; margin-bottom:20px; font-weight:bold; }
+        .phd-body { font-size:1rem; line-height:1.8; width:100%; text-align:left; }
+
+        .action-btns { display:flex; gap:15px; flex-wrap:wrap; justify-content:center; width:100%;}
+        .btn-blue { background:var(--blue); font-size:1rem; padding:12px 25px; box-shadow:0 4px 0 rgba(0,0,0,0.05); }
+        .btn-blue:hover { transform:translateY(-2px); box-shadow:0 6px 10px rgba(78,205,196,0.3); }
+        .btn-phd { background:#333; font-size:1.1rem; padding:12px 25px; box-shadow:0 4px 0 #111; }
+        .btn-phd:hover { background:#111; transform:translateY(-2px); box-shadow:0 6px 10px rgba(0,0,0,0.3); }
+        
+        .arrow-btn { background:transparent; color:#fff; border:1px solid #444; margin-top:30px; padding:10px 20px; font-family:var(--font-mono); cursor:pointer; transition:0.3s; border-radius:4px; }
+        .arrow-btn:hover { background:#444; }
+
+        /* ===== PAGE 4: COMMUNITY ===== */
+        #p4 { padding:40px 20px; align-items:center; }
+        .com-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:20px; max-width:900px; width:100%; margin-top:30px;}
+        .c-card { background:#fff; border-radius:15px; padding:20px; box-shadow:0 10px 20px rgba(0,0,0,0.03); cursor:pointer; transition:0.2s; border:2px solid transparent;}
+        .c-card:hover { border-color:var(--coral); transform:translateY(-5px); box-shadow:0 15px 30px rgba(255,107,107,0.1); }
+        .c-topic { font-family:var(--font-head); font-size:1.2rem; color:var(--coral); margin-bottom:5px; }
+        .c-desc { font-size:0.9rem; color:#666; line-height:1.4; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
+        
+    </style>
+</head>
+<body>
+
+<div class="blobs">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+</div>
+
+<!-- PAGE 1: HOOK -->
+<div class="page active" id="p1">
+    <div class="hero-scene">
+        <div class="blackboard" id="bb">
+            <div class="bb-text" id="bb-text"></div>
+            <div class="eraser-swipe"></div>
+        </div>
+        <div class="child-char confused" id="hero-char">
+            <div class="eye"><div class="pupil"></div></div>
+            <div class="eye"><div class="pupil"></div></div>
+            <div class="mouth"></div>
+        </div>
+    </div>
+    
+    <h1 class="title">What if everything was actually... <span style="color:var(--coral)">simple?</span></h1>
+    <p style="font-size:1.3rem; margin-bottom:30px; color:#666;">No jargon. No confusion. Just the 5-year-old truth.</p>
+    <button class="btn btn-coral" id="btn-start">Explain Anything</button>
+</div>
+
+<!-- PAGE 2: TOPIC INPUT -->
+<div class="page" id="p2">
+    <div class="input-card">
+        <h2 class="title" style="font-size:2rem; margin-bottom:20px;">I want to understand:</h2>
+        <input type="text" class="topic-input" id="topic-inp" placeholder="e.g., How does Bluetooth work?">
+        
+        <div class="chips" id="s-chips">
+            <div class="schip">🔬 Quantum Physics</div>
+            <div class="schip">⛓️ Blockchain</div>
+            <div class="schip">🕳️ Black Holes</div>
+            <div class="schip">💻 Recursion</div>
+            <div class="schip">💸 Inflation</div>
+            <div class="schip">🧠 How AI Works</div>
+            <div class="schip">❤️ What is Love</div>
+            <div class="schip">💀 What is Death</div>
+            <div class="schip">📊 Taxes</div>
+        </div>
+        
+        <button class="btn btn-coral" id="btn-explain" style="width:100%;">EXPLAIN IT!</button>
+        <button class="btn btn-coral" style="background:transparent; color:var(--coral); box-shadow:none; margin-top:10px; font-size:1.1rem;" onclick="goTo('p4')">View Latest</button>
+    </div>
+</div>
+
+<!-- PAGE 3: EXPLANATION -->
+<div class="page" id="p3">
+    <div class="flip-container" id="flip-box">
+        
+        <!-- ELI5 Front -->
+        <div class="explain-card">
+            <div class="explainer-char">
+                <div class="eye"><div class="pupil"></div></div>
+                <div class="eye"><div class="pupil"></div></div>
+                <div class="mouth"></div>
+            </div>
+            
+            <h2 class="title" style="font-size:1.8rem; margin-bottom:20px; color:var(--coral);" id="e-title">Topical</h2>
+            <div class="speech-bubble" id="e-bubble"></div>
+            
+            <div class="action-btns">
+                <button class="btn btn-blue" id="btn-again">🤔 Tell me again</button>
+                <button class="btn btn-phd" id="btn-mode-phd">🧠 Try PhD Mode</button>
+                <button class="btn btn-blue" style="background:#ddd; color:#333;" onclick="goTo('p2')">Start Over</button>
+            </div>
+        </div>
+        
+        <!-- PhD Back -->
+        <div class="phd-card">
+            <div class="phd-header">TERMINAL LOG: ABSTRACT CONCEPT DEFINITION</div>
+            <div class="phd-body" id="p-body"></div>
+            <button class="arrow-btn" id="btn-mode-eli">← Return to Simplicity</button>
+        </div>
+        
+    </div>
+</div>
+
+<!-- PAGE 4: COMMUNITY -->
+<div class="page" id="p4">
+    <h1 class="title">Things Humans Made Simple Today</h1>
+    <div class="com-grid" id="c-grid"></div>
+    <br><br>
+    <button class="btn btn-coral" onclick="goTo('p2')">Explain My Own</button>
+</div>
+
+<script>
+// ==== AUDIO ====
+let aCtx;
+function initAudio(){ if(!aCtx) aCtx=new(window.AudioContext||window.webkitAudioContext)(); }
+
+function playXylo(){
+    if(!aCtx) return;
+    const t=aCtx.currentTime;
+    [523.25, 783.99, 1046.50].forEach((f,i)=>{
+        const o=aCtx.createOscillator(); const g=aCtx.createGain();
+        o.type='sine'; o.frequency.value=f;
+        g.gain.setValueAtTime(0,t+i*0.1); g.gain.linearRampToValueAtTime(0.3, t+i*0.1+0.05);
+        g.gain.exponentialRampToValueAtTime(0.01, t+i*0.1+1);
+        o.connect(g); g.connect(aCtx.destination); o.start(t+i*0.1); o.stop(t+i*0.1+1);
+    });
+}
+function playPop(){
+    if(!aCtx) return;
+    const t=aCtx.currentTime, o=aCtx.createOscillator(), g=aCtx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(400,t); o.frequency.exponentialRampToValueAtTime(800,t+0.1);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.2,t+0.05); g.gain.linearRampToValueAtTime(0,t+0.1);
+    o.connect(g); g.connect(aCtx.destination); o.start(t); o.stop(t+0.1);
+}
+
+// ==== DATA ====
+const DB = {
+    "quantum physics": {
+        e: "Imagine you're playing hide and seek, but <span class='hl'>you're hiding in every single room at the exact same time</span>. You only lock into one room the moment someone opens a door to look for you. That's how tiny particles behave!",
+        p: "Quantum mechanics describes the physical properties of nature at the scale of atoms and subatomic particles, predicated on wave-function superposition, quantum entanglement, and probabilistic state collapse upon observation."
+    },
+    "blockchain": {
+        e: "Imagine a group of friends sharing a magical notebook. Whenever someone writes something down, <span class='hl'>it instantly appears in everyone else's notebook too</span>. And the best part? Once it's written in pen, no one can ever erase it or lie about it because 100 people have the exact same copy.",
+        p: "A blockchain is a decentralized, distributed, and oftentimes public, digital ledger consisting of records called blocks that are used to record transactions across many computers so that any involved block cannot be altered retroactively, without the alteration of all subsequent blocks."
+    },
+    "black holes": {
+        e: "Imagine a vacuum cleaner that is <span class='hl'>so ridiculously strong that it can suck up anything</span> — even light itself! It's basically a bottomless hole in space caused by a giant star squishing down into a tiny, super-heavy dot.",
+        p: "A black hole is a region of spacetime where gravity is so strong that nothing—no particles or even electromagnetic radiation such as light—can escape from it. The theory of general relativity predicts that a sufficiently compact mass can deform spacetime to form a black hole."
+    },
+    "recursion": {
+        e: "Imagine you have a big box. Inside that box is a smaller box. Inside that is an even smaller box. Recursion is <span class='hl'>the act of opening boxes over and over until you finally find the toy</span> at the very center, and then bringing it all the way out.",
+        p: "Recursion in computer science is a method of solving a problem where the solution depends on solutions to smaller instances of the same problem. Such problems can generally be solved by iteration, but this needs to identify and index the smaller instances at programming time."
+    },
+    "inflation": {
+        e: "Imagine you want to buy a shiny toy car. Last year it cost 10 coins. But this year, the king printed a million new coins and gave everyone bags of them. Because coins are everywhere now, <span class='hl'>the toy seller decides the car should cost 12 coins</span>. Your money just became weaker.",
+        p: "In economics, inflation is a general increase in the prices of goods and services in an economy. When the general price level rises, each unit of currency buys fewer goods and services; consequently, inflation corresponds to a reduction in the purchasing power of money."
+    },
+    "how ai works": {
+        e: "Imagine a baby trying to learn what a dog is. You show it 10,000 pictures of dogs and say 'Dog!' each time. Eventually, the baby's brain <span class='hl'>notices the pattern of floppy ears and snoots</span>. AI is just a giant computer doing that exact same pattern-matching game very fast.",
+        p: "Artificial Intelligence operates via machine learning algorithms, notably artificial neural networks, which iteratively adjust synaptic weights across hidden layers via backpropagation to minimize the loss function against a vast latent space corpus, enabling high-dimensional pattern inference."
+    },
+    "taxes": {
+        e: "Imagine every time you get 10 pieces of candy, you have to <span class='hl'>give 2 pieces to the teacher</span> so she can pay for the school playground, the bus, and keeping the lights on. It's candy everyone chips in to buy things everyone uses.",
+        p: "A tax is a compulsory financial charge or some other type of levy imposed on a taxpayer by a governmental organization in order to fund government spending and various public expenditures. A failure to pay is punishable by law."
+    }
+};
+
+// ==== LOGIC ====
+function goTo(id){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+// Hook typing
+const bbTxt = `import { tensor } from 'brain';
+let q = Math.Sigma(x => f(x) * dx);
+// Evaluating complex node heuristics
+function collapseWaveFunction(state){
+  return (G * M1 * M2) / (r * r);
+}`;
+let tIdx=0;
+const tInt = setInterval(()=>{
+    document.getElementById('bb-text').textContent += bbTxt.charAt(tIdx);
+    tIdx++; if(tIdx>=bbTxt.length) clearInterval(tInt);
+}, 30);
+
+document.getElementById('btn-start').addEventListener('click', ()=>{
+    initAudio(); playXylo();
+    const bb = document.getElementById('bb');
+    const char = document.getElementById('hero-char');
+    
+    bb.classList.add('erased');
+    setTimeout(()=>{
+        char.classList.remove('confused'); char.classList.add('happy');
+    }, 400);
+    
+    setTimeout(()=>{
+        goTo('p2');
+        // stagger chips
+        document.querySelectorAll('.schip').forEach((chip, i)=>{
+            setTimeout(()=>chip.classList.add('loaded'), i*100);
+        });
+    }, 1200);
+});
+
+// P2 Logic
+let currentTopic = '';
+document.querySelectorAll('.schip').forEach(c=>{
+    c.addEventListener('click', function(){
+        initAudio(); playPop();
+        const text = this.innerText.replace(/[\u{1F300}-\u{1F9FF}\u{2700}-\u{27BF}]/gu, '').trim();
+        document.getElementById('topic-inp').value = text;
+    });
+});
+
+document.getElementById('btn-explain').addEventListener('click', ()=>{
+    initAudio(); playXylo();
+    const val = document.getElementById('topic-inp').value.toLowerCase().trim();
+    if(!val) return;
+    currentTopic = val;
+    
+    document.getElementById('e-title').textContent = val.toUpperCase();
+    
+    // reset flip
+    document.getElementById('flip-box').classList.remove('phd-mode');
+    
+    let dbEntry = DB[val];
+    if(!dbEntry) {
+        // Procedural fallback
+        dbEntry = {
+            e: `Imagine it's like a magical machine where you put ingredients in one side, and <span class='hl'>something totally different pops out the other side</span>. <strong>${val}</strong> is basically just humans finding a clever way to organize that machine!`,
+            p: `The structural paradigm of ${val} necessitates a multifaceted evaluation of integrated heuristics, typically exhibiting non-linear deterministic behaviors analogous to localized quantum topology mapping in an isolated node matrix.`
+        };
+    }
+    
+    document.getElementById('e-bubble').innerHTML = '';
+    document.getElementById('p-body').textContent = dbEntry.p;
+    goTo('p3');
+    
+    // Typewriter effect ELI5
+    let wIdx = 0; const txt = dbEntry.e;
+    document.getElementById('e-bubble').innerHTML = txt; // just show it instantly for better UX on hackathon
+    
+    // record to fake community
+    addCommunity(val, dbEntry.e.replace(/<[^>]+>/g, ''));
+});
+
+// Flip modes
+document.getElementById('btn-mode-phd').addEventListener('click', ()=>{ document.getElementById('flip-box').classList.add('phd-mode'); initAudio(); playPop(); });
+document.getElementById('btn-mode-eli').addEventListener('click', ()=>{ document.getElementById('flip-box').classList.remove('phd-mode'); initAudio(); playPop();});
+document.getElementById('btn-again').addEventListener('click', ()=>{ 
+    const b = document.getElementById('e-bubble');
+    b.style.opacity = 0; setTimeout(()=>{ b.style.opacity=1; }, 200);
+});
+
+// P4 Community
+const cData = [
+    {t: "gravity", d: "Imagine Earth is a giant invisible magnet that really, really wants to give you a hug all the time."},
+    {t: "stock market", d: "Imagine a giant playground where instead of trading Pokémon cards, adults trade tiny pieces of stores."},
+    {t: "internet", d: "Imagine thousands of invisible postal workers running between computers to deliver letters instantly."}
+];
+
+function addCommunity(topic, desc){
+    if(cData.findIndex(x=>x.t===topic) === -1){
+        cData.unshift({t:topic, d:desc});
+        buildGrid();
+    }
+}
+
+function buildGrid(){
+    const grid = document.getElementById('c-grid');
+    grid.innerHTML = '';
+    cData.forEach(c=>{
+        const div = document.createElement('div');
+        div.className = 'c-card';
+        div.innerHTML = `<div class="c-topic">${c.t.toUpperCase()}</div><div class="c-desc">"${c.d}"</div>`;
+        grid.appendChild(div);
+    });
+}
+buildGrid();
+
+</script>
+</body>
+</html>
